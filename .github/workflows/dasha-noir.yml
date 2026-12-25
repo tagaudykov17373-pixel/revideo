@@ -21,6 +21,8 @@ jobs:
           node-version: '24'
       - name: Install Revideo
         run: npm install --no-audit --no-fund
+      - name: Locate browser
+        run: echo "CHROME_PATH=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
       - name: Render original illustrations
         run: npm run render
       - name: Inspect result
