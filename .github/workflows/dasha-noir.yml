@@ -1,0 +1,34 @@
+name: Dasha original animated film
+on:
+  push:
+    branches: [video-studio/dasha-noir]
+    paths: ['video-studio/dasha-noir/**', '.github/workflows/dasha-noir.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: video-studio/dasha-noir
+    env:
+      DISABLE_TELEMETRY: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Revideo
+        run: npm install --no-audit --no-fund
+      - name: Render original illustrations
+        run: npm run render
+      - name: Inspect result
+        run: |
+          ffprobe -v error -show_format -show_streams out/dasha.mp4
+          ffmpeg -v error -i out/dasha.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dasha-revideo-picture
+          path: video-studio/dasha-noir/out/dasha.mp4
+          retention-days: 7

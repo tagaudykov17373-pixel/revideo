@@ -1,0 +1,2 @@
+const {renderVideo}=require('@revideo/renderer');
+(async()=>{const file=await renderVideo({projectFile:'./src/project.ts',settings:{outDir:'./out',outFile:'dasha.mp4',workers:1,logProgress:true,puppeteer:{args:['--no-sandbox','--disable-dev-shm-usage']},projectSettings:{exporter:{name:'@revideo/core/wasm'},fps:30}}});console.log(file)})().catch(e=>{console.error(e);process.exit(1)});
