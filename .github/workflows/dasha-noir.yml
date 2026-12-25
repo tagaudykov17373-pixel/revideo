@@ -27,9 +27,10 @@ jobs:
         run: npm run render
       - name: Inspect result
         run: |
-          ffprobe -v error -show_format -show_streams out/dasha.mp4
-          ffmpeg -v error -i out/dasha.mp4 -f null -
+          "$(node -p "require('@ffprobe-installer/ffprobe').path")" -v error -show_format -show_streams out/dasha.mp4
+          "$(node -p "require('@ffmpeg-installer/ffmpeg').path")" -v error -i out/dasha.mp4 -f null -
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: dasha-revideo-picture
           path: video-studio/dasha-noir/out/dasha.mp4
