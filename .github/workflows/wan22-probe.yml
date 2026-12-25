@@ -1,0 +1,56 @@
+name: Wan 2.2 free GPU feasibility
+on:
+  push:
+    branches: [video-studio/dasha-wan22]
+    paths: ['.github/workflows/wan22-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check hardware
+        run: |
+          free -h
+          if command -v nvidia-smi; then nvidia-smi; else echo "No NVIDIA GPU exposed"; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Query public demo availability
+        run: |
+          python - <<'PY'
+          import json,urllib.request
+          for name in ['Wan-AI/Wan-2.2-5B','zerogpu-aoti/wan2-2-fp8da-aoti','mastaP/wan22-remix-sfw-t2v']:
+              try:
+                  with urllib.request.urlopen('https://huggingface.co/api/spaces/'+name+'/runtime', timeout=20) as r:
+                      a=json.load(r)
+                  print(name, a.get('stage'),a.get('hardware'))
+              except Exception as e:
+                  print(name, type(e).__name__, str(e))
+          PY
+      - name: Test one public historical landscape clip
+        continue-on-error: true
+        run: |
+          pip install -q gradio_client
+          python -u - <<'PY'
+          from gradio_client import Client
+          from pathlib import Path
+          import shutil
+          c=Client("mastaP/wan22-remix-sfw-t2v")
+          c.view_api()
+          result=c.predict("Photorealistic live-action period film establishing shot, Sevastopol harbor in autumn 1854, sailing ships in gray morning mist, stone buildings and subdued autumn light, slow stabilized camera push, physically plausible drifting smoke, cinematic natural motion, no people visible, no text", "cartoon, illustration, subtitles, modern objects, jitter, distorted ships", 2.0, 4, 1.0, 1854, False, api_name="/generate_video")
+          print(result)
+          media=result[0]
+          if isinstance(media,dict): media=media.get("video") or media.get("path")
+          if isinstance(media,dict): media=media.get("path")
+          if not media: raise RuntimeError("No video path")
+          shutil.copyfile(media,"wan22_test.mp4")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wan22-test
+          path: wan22_test.mp4
+          if-no-files-found: warn
+          retention-days: 7
